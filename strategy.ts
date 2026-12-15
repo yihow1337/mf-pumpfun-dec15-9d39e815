@@ -58,17 +58,17 @@ export const DEFAULT_PARAMS: Params = {
   probeMinRq: 1.3,
   probeMinAge: 100,
   bets: true,
-  betSol: 0.3,
-  betCapShare: 0.8,
-  betMinRq: 25,
+  betSol: 0.4,
+  betCapShare: 0.98,
+  betMinRq: 30,
   betMaxRq: 62,
   betMinAge: 200,
   takeProfit: 0.05,
   stopLoss: 0.25,
   maxHold: 500,
-  betTarget: 0.02,
-  betLossCap: 0.1,
-  maxBets: 3,
+  betTarget: 0.014,
+  betLossCap: 0.06,
+  maxBets: 2,
 };
 
 const LAMPORTS = 1e9;
