@@ -63,10 +63,10 @@ export const DEFAULT_PARAMS: Params = {
   betMinRq: 30,
   betMaxRq: 62,
   betMinAge: 200,
-  takeProfit: 0.05,
+  takeProfit: 0.06,
   stopLoss: 0.25,
   maxHold: 500,
-  betTarget: 0.014,
+  betTarget: 0.016,
   betLossCap: 0.06,
   maxBets: 2,
 };
@@ -234,7 +234,11 @@ export function createStrategy(p: Params = DEFAULT_PARAMS) {
           const t = Number(tokens);
           const value = ((t * vq) / (vt + t)) * (1 - CURVE_FEE) - txFee;
           const cost = Number(h.spent);
-          exit = value >= cost * (1 + p.takeProfit) || value <= cost * (1 - p.stopLoss) || now - h.opened > p.maxHold;
+          // Take profit at the smallest gain that pays for the probes (betTarget, in SOL), or at the
+          // percentage target if that comes first; stop on the loss limit or the time limit.
+          const gain = value - cost;
+          const won = gain >= (p.betTarget - betPnl) * LAMPORTS || value >= cost * (1 + p.takeProfit);
+          exit = won || value <= cost * (1 - p.stopLoss) || now - h.opened > p.maxHold;
         }
         if (!exit) continue;
         h.stage = 'selling';
@@ -251,7 +255,9 @@ export function createStrategy(p: Params = DEFAULT_PARAMS) {
       }
 
       // 5a. A bounded bet on a calm, deep curve a little under its peak.
-      const betsLive = p.bets && betPnl < p.betTarget && betPnl > -p.betLossCap && betsDone < p.maxBets;
+      // Betting ends for good once half the target is banked (a win a little short of it still
+      // covers the probes), the loss cap is hit or the bets are used up.
+      const betsLive = p.bets && betPnl < p.betTarget / 2 && betPnl > -p.betLossCap && betsDone < p.maxBets;
       if (betsLive && !betOpen && open < maxOpen) {
         for (const mint of traded) {
           const c = coins.get(mint)!;
