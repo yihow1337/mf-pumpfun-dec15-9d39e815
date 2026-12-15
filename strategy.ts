@@ -162,8 +162,13 @@ export function createStrategy(p: Params = DEFAULT_PARAMS) {
             h.stage = 'held';
             h.spent = BigInt(f.quote_lamports);
           } else {
+            // Rejected (slippage, caps) or failed (tx): nothing was bought. A probe's coin may be
+            // tried again, up to 3 times, so a thin window still reaches the 20-coin bar.
             const c = coins.get(f.mint);
-            if (c !== undefined) c.tries++;
+            if (c !== undefined && h.kind === 'probe') {
+              c.tries++;
+              c.probed = false;
+            }
             holds.delete(f.mint);
           }
         } else if (f.status === 'filled') {
